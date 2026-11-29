@@ -43,6 +43,18 @@ class BreakageTests(unittest.TestCase):
                 breakage.add(self.s, date.today(), dept, "", lines)
         self.assertEqual(self.s.all()["breakage"], [])
 
+    def test_edit_changes_qty_date_note_but_keeps_saved_price(self):
+        breakage.add(self.s, date.today(), "", "", [{"item": "كاسة", "qty": 1}])
+        row = self.s.all()["breakage"][0]["row"]
+        self.s.update_item("A1", "أدوات", "قطعة", 9000, 5, carton=12)
+        breakage.update(self.s, row, date(2026, 1, 5), 2, "كارتون", "عدّلت")
+        b = self.s.all()["breakage"][0]
+        self.assertEqual((b["qty"], b["price"], b["value"], b["note"], str(b["date"])), (24, 1000, 24000, "عدّلت", "2026-01-05"))
+        self.assertEqual(self.bal()["كاسة"], 100)
+        for bad in (dict(row=row, qty=0), dict(row=99, qty=1)):
+            with self.assertRaises(ValueError):
+                breakage.update(self.s, bad["row"], date.today(), bad["qty"], "قطعة", "")
+
     def test_delete_keeps_the_rest(self):
         breakage.add(self.s, date.today(), "المطبخ", "", [{"item": "كاسة", "qty": 1}, {"item": "صحن", "qty": 2}, {"item": "كاسة", "qty": 3}])
         rows = [b["row"] for b in self.s.all()["breakage"]]

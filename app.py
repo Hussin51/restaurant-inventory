@@ -12,12 +12,12 @@ import breakage
 import updater
 from urllib.parse import urlparse, parse_qs, quote, unquote
 
-VERSION = "1.12.0"
+VERSION = "1.12.1"
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 LOCK = threading.Lock()
 PENDING = False
 LAST_WRITE = 0.0
-WRITE_PATHS = ("/api/movement", "/api/breakage", "/api/breakage_delete", "/api/breakage_import_apply", "/api/invoice", "/api/item", "/api/item_update", "/api/image", "/api/supplier", "/api/supplier_update", "/api/settings", "/api/restore", "/api/count", "/api/import_apply", "/api/inv_import_apply", "/api/sort_items", "/api/item_delete", "/api/items_delete", "/api/invoice_delete", "/api/supplier_delete", "/api/movement_delete", "/api/cl_item", "/api/cl_receive", "/api/cl_issue", "/api/cl_adjust", "/api/cl_doc_delete", "/api/cl_item_delete", "/api/cl_move_delete", "/api/cl_buy", "/api/cl_buy_delete")
+WRITE_PATHS = ("/api/movement", "/api/breakage", "/api/breakage_delete", "/api/breakage_update", "/api/breakage_import_apply", "/api/invoice", "/api/item", "/api/item_update", "/api/image", "/api/supplier", "/api/supplier_update", "/api/settings", "/api/restore", "/api/count", "/api/import_apply", "/api/inv_import_apply", "/api/sort_items", "/api/item_delete", "/api/items_delete", "/api/invoice_delete", "/api/supplier_delete", "/api/movement_delete", "/api/cl_item", "/api/cl_receive", "/api/cl_issue", "/api/cl_adjust", "/api/cl_doc_delete", "/api/cl_item_delete", "/api/cl_move_delete", "/api/cl_buy", "/api/cl_buy_delete")
 VIEW_OK = ("/api/pdf", "/api/autoupdate", "/api/viewonly", "/api/restore", "/api/quit", "/api/open", "/api/openfolder", "/api/update_install")
 PDF_PAGES = {}
 FALLBACK_BROWSERS = ("/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome")
@@ -281,6 +281,11 @@ class H(BaseHTTPRequestHandler):
                         res["count"] = breakage.add(STORE, d, "", b.get("note", ""), [dict(item=r["name"], qty=r["qty"], unit=r["unit"], note=r["note"]) for r in good])
                         res["skipped"] = parsed["counts"]["skip"]
                         res["errors"] = parsed["counts"]["error"]
+            elif p == "/api/breakage_update":
+                with LOCK:
+                    from datetime import datetime
+                    d = datetime.strptime(b.get("date") or date.today().isoformat(), "%Y-%m-%d").date()
+                    breakage.update(STORE, int(b["row"]), d, b.get("qty"), b.get("unit", "قطعة"), b.get("note", ""))
             elif p == "/api/breakage_delete":
                 with LOCK:
                     breakage.delete(STORE, int(b["row"]))

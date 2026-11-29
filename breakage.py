@@ -61,6 +61,27 @@ def add(store, d, dept, note, lines):
     return len(prepared)
 
 
+def update(store, row, d, qty, unit, note):
+    """تعديل تسجيل تكسير (الكمية والتاريخ والملاحظة). سعر القطعة المحفوظ ما يتغير."""
+    wb = store._open()
+    ws = wb[BK]
+    if row < B0 or ws.cell(row, 2).value in (None, ""):
+        raise ValueError("التسجيل غير موجود")
+    qty = _pos(qty, "الكمية", strict=True)
+    ir = store._item_row(wb, name=_s(ws.cell(row, 3).value))
+    if ir is None:                                       # المادة انحذفت: نعدّل بالقطعة بس
+        if (unit or "قطعة") != "قطعة":
+            raise ValueError("المادة محذوفة من البرنامج، عدّل الكمية بالقطعة")
+        pcs = qty
+    else:
+        pcs = qty * store._factor(wb, ir, unit or "قطعة")
+    ws.cell(row, 4).value = int(pcs) if pcs == int(pcs) else pcs
+    ws.cell(row, 1).value = d
+    ws.cell(row, 1).number_format = "yyyy-mm-dd"
+    ws.cell(row, 6).value = _t(note) or None
+    store._save(wb)
+
+
 def delete(store, row):
     wb = store._open()
     ws = wb[BK]
