@@ -432,27 +432,12 @@ def build_xlsx(rep, restaurant, logo_path=None, images=None):
     for j, w in width.items():
         ws.column_dimensions[ws.cell(1, j).column_letter].width = w
     if pics:
-        from openpyxl.drawing.image import Image as XImage
-        from PIL import Image as PImage
-        cache = {}
+        import xlimg
+        ws.column_dimensions["A"].width = max(ws.column_dimensions["A"].width or 10, 26)
         for rr, p in pics:
-            try:
-                if p not in cache:
-                    im = PImage.open(p).convert("RGBA")
-                    bg = PImage.new("RGBA", im.size, "white")
-                    bg.alpha_composite(im)
-                    bg = bg.convert("RGB")
-                    bg.thumbnail((110, 110))
-                    cache[p] = bg
-                buf = io.BytesIO()
-                cache[p].save(buf, "PNG")
-                buf.seek(0)
-                xi = XImage(buf)
-                xi.width, xi.height = (cache[p].width * 50 // max(cache[p].size), cache[p].height * 50 // max(cache[p].size))
-                ws.add_image(xi, f"A{rr}")
-            except Exception:
-                pass
-        ws.column_dimensions["A"].width = 12
+            im = xlimg.load(p)
+            if im:
+                xlimg.place(ws, im, rr, 1, ws.column_dimensions["A"].width, 54)
     ws.column_dimensions["A"].width = max(ws.column_dimensions["A"].width or 10, 26)
     if logo_path and os.path.exists(logo_path):
         try:

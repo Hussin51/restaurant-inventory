@@ -12,12 +12,12 @@ import breakage
 import updater
 from urllib.parse import urlparse, parse_qs, quote, unquote
 
-VERSION = "1.12.1"
+VERSION = "1.13.0"
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 LOCK = threading.Lock()
 PENDING = False
 LAST_WRITE = 0.0
-WRITE_PATHS = ("/api/movement", "/api/breakage", "/api/breakage_delete", "/api/breakage_update", "/api/breakage_import_apply", "/api/invoice", "/api/item", "/api/item_update", "/api/image", "/api/supplier", "/api/supplier_update", "/api/settings", "/api/restore", "/api/count", "/api/import_apply", "/api/inv_import_apply", "/api/sort_items", "/api/item_delete", "/api/items_delete", "/api/invoice_delete", "/api/supplier_delete", "/api/movement_delete", "/api/cl_item", "/api/cl_receive", "/api/cl_issue", "/api/cl_adjust", "/api/cl_doc_delete", "/api/cl_item_delete", "/api/cl_move_delete", "/api/cl_buy", "/api/cl_buy_delete")
+WRITE_PATHS = ("/api/movement", "/api/breakage", "/api/breakage_delete", "/api/breakage_update", "/api/breakage_batch_save", "/api/breakage_batch_delete", "/api/breakage_import_apply", "/api/invoice", "/api/item", "/api/item_update", "/api/image", "/api/supplier", "/api/supplier_update", "/api/settings", "/api/restore", "/api/count", "/api/import_apply", "/api/inv_import_apply", "/api/sort_items", "/api/item_delete", "/api/items_delete", "/api/invoice_delete", "/api/supplier_delete", "/api/movement_delete", "/api/cl_item", "/api/cl_receive", "/api/cl_issue", "/api/cl_adjust", "/api/cl_doc_delete", "/api/cl_item_delete", "/api/cl_move_delete", "/api/cl_buy", "/api/cl_buy_delete")
 VIEW_OK = ("/api/pdf", "/api/autoupdate", "/api/viewonly", "/api/restore", "/api/quit", "/api/open", "/api/openfolder", "/api/update_install")
 PDF_PAGES = {}
 FALLBACK_BROWSERS = ("/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome")
@@ -173,6 +173,16 @@ class H(BaseHTTPRequestHandler):
                 self.send(500, to_json(dict(error=str(e))))
         elif path == "/api/ping":
             self.send(200, to_json(dict(app="jard-almat3am", version=VERSION)))
+        elif path == "/api/update_log":
+            txt = ""
+            for fn in ("update.log", "update-install.log"):
+                try:
+                    with open(os.path.join(DATA.dir, fn), encoding="utf8", errors="replace") as f:
+                        lines = f.read().splitlines()[-25:]
+                    txt += f"[{fn}]\n" + "\n".join(lines) + "\n"
+                except OSError:
+                    txt += f"[{fn}] (ما كو)\n"
+            self.send(200, to_json({"log": txt}))
         elif path == "/api/update_check":
             r = updater.check(VERSION)
             if r.get("error") or r.get("available"):
@@ -281,6 +291,14 @@ class H(BaseHTTPRequestHandler):
                         res["count"] = breakage.add(STORE, d, "", b.get("note", ""), [dict(item=r["name"], qty=r["qty"], unit=r["unit"], note=r["note"]) for r in good])
                         res["skipped"] = parsed["counts"]["skip"]
                         res["errors"] = parsed["counts"]["error"]
+            elif p == "/api/breakage_batch_save":
+                with LOCK:
+                    from datetime import datetime
+                    d = datetime.strptime(b.get("date") or date.today().isoformat(), "%Y-%m-%d").date()
+                    breakage.replace_batch(STORE, str(b["batch"]), d, b.get("note", ""), b.get("lines") or [])
+            elif p == "/api/breakage_batch_delete":
+                with LOCK:
+                    breakage.delete_batch(STORE, str(b["batch"]))
             elif p == "/api/breakage_update":
                 with LOCK:
                     from datetime import datetime

@@ -55,6 +55,55 @@ class BreakageTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 breakage.update(self.s, bad["row"], date.today(), bad["qty"], "قطعة", "")
 
+    def test_batches_reopen_edit_and_delete(self):
+        breakage.add(self.s, date.today(), "", "الأولى", [{"item": "كاسة", "qty": 1}, {"item": "صحن", "qty": 2}])
+        breakage.add(self.s, date.today(), "", "الثانية", [{"item": "صحن", "qty": 5}])
+        rows = self.s.all()["breakage"]
+        self.assertEqual([r["batch"] for r in rows], ["BK-0001", "BK-0001", "BK-0002"])
+        self.s.update_item("B1", "أدوات", "قطعة", 9000, 5)                # السعر تغيّر بعد التسجيل
+        first = [r for r in rows if r["batch"] == "BK-0001"]
+        breakage.replace_batch(self.s, "BK-0001", date(2026, 2, 1), "بعد المراجعة", [
+            {"row": first[0]["row"], "item": "كاسة", "qty": 2, "unit": "كارتون"},          # يعدّل الكاسة: 24 قطعة بسعرها المحفوظ
+            {"item": "صحن", "qty": 1},                                                      # سطر جديد بالسعر الحالي 9000
+        ])                                                                                 # والصحن القديم (2) انشال
+        d = self.s.all()["breakage"]
+        b1 = [r for r in d if r["batch"] == "BK-0001"]
+        self.assertEqual(sorted((r["item"], r["qty"], r["price"], str(r["date"]), r["note"]) for r in b1),
+                         sorted([("كاسة", 24, 1000, "2026-02-01", "بعد المراجعة"), ("صحن", 1, 9000, "2026-02-01", "بعد المراجعة")]))
+        self.assertEqual([r["qty"] for r in d if r["batch"] == "BK-0002"], [5])            # الدفعة الثانية ما تأثرت
+        with self.assertRaises(ValueError):
+            breakage.replace_batch(self.s, "BK-0001", date.today(), "", [])
+        with self.assertRaises(ValueError):
+            breakage.replace_batch(self.s, "BK-9999", date.today(), "", [{"item": "صحن", "qty": 1}])
+        breakage.delete_batch(self.s, "BK-0001")
+        self.assertEqual([r["batch"] for r in self.s.all()["breakage"]], ["BK-0002"])
+        self.assertEqual(self.bal(), {"كاسة": 100, "صحن": 50})
+
+    def test_old_records_without_batch_get_a_date_batch(self):
+        import openpyxl
+        breakage.add(self.s, date(2026, 3, 3), "", "", [{"item": "صحن", "qty": 2}])
+        wb = openpyxl.load_workbook(self.s.path)
+        wb["تكسير_الأقسام"].cell(5, 9).value = None                       # تسجيل من نسخة قديمة
+        wb.save(self.s.path)
+        r = self.s.all()["breakage"][0]
+        self.assertEqual(r["batch"], "OLD-2026-03-03")
+        breakage.replace_batch(self.s, "OLD-2026-03-03", date(2026, 3, 4), "", [{"row": r["row"], "item": "صحن", "qty": 3}])
+        self.assertEqual([(x["qty"], x["batch"]) for x in self.s.all()["breakage"]], [(3, "OLD-2026-03-03")])
+
+    def test_template_images_are_locked_into_their_cells(self):
+        import io
+        from openpyxl import load_workbook
+        from PIL import Image
+        png = os.path.join(self.tmp, "a.png")
+        Image.new("RGB", (90, 40), (180, 120, 60)).save(png)
+        ws = load_workbook(io.BytesIO(breakage.template(self.s.items(), {"A1": png, "B1": png}))).active
+        self.assertEqual(len(ws._images), 2)
+        for im, row in zip(sorted(ws._images, key=lambda i: i.anchor._from.row), (1, 2)):
+            self.assertEqual(type(im.anchor).__name__, "TwoCellAnchor")
+            self.assertEqual((im.anchor._from.row, im.anchor.to.row, im.anchor._from.col, im.anchor.to.col), (row, row, 2, 2))   # كل صورة جوّا خلية صفها
+        self.assertTrue(ws.protection.sheet)
+        self.assertTrue(ws.protection.sort)
+
     def test_delete_keeps_the_rest(self):
         breakage.add(self.s, date.today(), "المطبخ", "", [{"item": "كاسة", "qty": 1}, {"item": "صحن", "qty": 2}, {"item": "كاسة", "qty": 3}])
         rows = [b["row"] for b in self.s.all()["breakage"]]
@@ -105,9 +154,9 @@ class BreakageTests(unittest.TestCase):
             code = ws.cell(r, 1).value
             if code in rows:
                 q, u = rows[code]
-                ws.cell(r, 3, q)
+                ws.cell(r, 4, q)
                 if u:
-                    ws.cell(r, 4, u)
+                    ws.cell(r, 5, u)
         out = io.BytesIO()
         wb.save(out)
         return out.getvalue()
@@ -127,9 +176,9 @@ class BreakageTests(unittest.TestCase):
         from openpyxl import load_workbook
         wb = load_workbook(io.BytesIO(breakage.template(self.s.items())))
         ws = wb.active
-        ws["C2"], ws["C3"] = "abc", 2
-        ws["D3"] = "كارتون"                                              # الصحن ما إله كارتون
-        ws.cell(4, 1, "ZZ9"); ws.cell(4, 3, 1)                           # مادة مجهولة
+        ws["D2"], ws["D3"] = "abc", 2
+        ws["E3"] = "كارتون"                                              # الصحن ما إله كارتون
+        ws.cell(4, 1, "ZZ9"); ws.cell(4, 4, 1)                           # مادة مجهولة
         out = io.BytesIO(); wb.save(out)
         p = breakage.parse(out.getvalue(), self.s.items())
         self.assertEqual([r["status"] for r in p["rows"]], ["error", "error", "error"])

@@ -454,8 +454,8 @@ tbody tr:hover td{background:var(--soft)}
     </div>
     <div class="tools" style="margin-top:20px"><div class="chips" id="bk-per"></div><div style="margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="bk-print">طباعة التقرير</button><button class="ghost" id="bk-pdf">تنزيل PDF</button><button class="primary" id="bk-xlsx">تصدير إكسل</button></div></div>
     <div class="card pad" id="bk-rep" style="margin-top:14px"></div>
-    <h2 style="margin:22px 4px 10px">سجل التكسير</h2>
-    <div class="card tw"><table><thead><tr><th>التاريخ</th><th>المادة</th><th class="num">الكمية</th><th class="num">القيمة (دينار)</th><th>ملاحظة</th><th style="width:130px"></th></tr></thead><tbody id="bk-body"></tbody></table></div>
+    <h2 style="margin:22px 4px 10px">سجل التكسير <span class="hint" style="font-weight:400">(اضغط على أي تسجيل لفتحه وتعديله)</span></h2>
+    <div class="card tw"><table><thead><tr><th>رقم</th><th>التاريخ</th><th>المواد</th><th class="num">عدد المواد</th><th class="num">القطع</th><th class="num">القيمة (دينار)</th><th>ملاحظة</th><th></th></tr></thead><tbody id="bk-body"></tbody></table></div>
   </section>
 
 </main>
@@ -554,13 +554,14 @@ tbody tr:hover td{background:var(--soft)}
   <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="ip-upd" checked> حدّث سعر المواد بآخر سعر شراء</label>
   <div class="btns"><button class="primary" id="ip-go">إنشاء الفاتورة</button><button class="ghost" id="ip-cancel">إلغاء</button></div>
 </div></div>
-<div class="modal" id="bkemodal"><div class="card dlg">
-  <h2>تعديل التكسير</h2>
-  <div class="hint" id="bke-item" style="margin:0 0 6px;font-size:15px;color:var(--ink);font-weight:700"></div>
-  <div class="row"><div><label style="margin-top:0">الكمية</label><div class="qty"><input id="bke-qty" type="number" min="0" step="any" inputmode="decimal"><select id="bke-unit" style="width:104px;flex-shrink:0"></select></div></div><div><label style="margin-top:0">التاريخ</label><input id="bke-date" type="date"></div></div>
-  <label>ملاحظة</label><input id="bke-note" placeholder="اختياري">
-  <div class="hint">سعر القطعة المحفوظ وقت التسجيل ما يتغير.</div>
-  <div class="btns"><button class="primary" id="bke-go">حفظ التعديل</button><button class="ghost" id="bke-cancel">إلغاء</button></div>
+<div class="modal" id="bkemodal"><div class="card dlg wide">
+  <h2 id="bke-title">تعديل تسجيل التكسير</h2>
+  <div class="row"><div><label style="margin-top:0">التاريخ</label><input id="bke-date" type="date"></div><div><label style="margin-top:0">ملاحظة (اختياري)</label><input id="bke-note" placeholder="مثلاً: جرد نهاية الشهر"></div></div>
+  <div class="tw" style="overflow:visible;margin-top:12px"><table class="lines"><thead><tr><th style="width:44px">#</th><th>المادة</th><th style="width:110px">الكمية</th><th style="width:104px">الوحدة</th><th style="width:130px">القيمة (دينار)</th><th style="width:44px"></th></tr></thead><tbody id="bke-lines"></tbody></table></div>
+  <button class="ghost" id="bke-add" style="margin-top:10px">+ إضافة مادة</button>
+  <div class="sum" id="bke-sum"></div>
+  <div class="hint">السطور القديمة تبقى بسعرها المحفوظ وقت التسجيل، والمواد اللي تضيفها هسه تنسجل بالسعر الحالي. الكمية للسطور القديمة بالقطعة.</div>
+  <div class="btns"><button class="primary" id="bke-go">حفظ التعديل</button><button class="ghost" id="bke-cancel">إلغاء</button><button class="danger" id="bke-del" style="margin-inline-start:auto">حذف التسجيل كله</button></div>
 </div></div>
 <div class="modal" id="bkmodal"><div class="card dlg wide">
   <h2>استيراد ملف التكسير</h2>
@@ -600,7 +601,7 @@ tbody tr:hover td{background:var(--soft)}
   <h2 style="margin-top:26px">التحديث</h2>
   <div class="hint" style="margin-top:0" id="st-verx"></div>
   <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:10px 0"><input type="checkbox" id="st-auto"> تحديث البرنامج تلقائياً (يتحدّث لحاله بعد ثواني من الفتح، وتكدر تلغي)</label>
-  <div class="stack"><button class="ghost" id="st-upd">تحقق من التحديث الآن</button></div>
+  <div class="stack"><button class="ghost" id="st-upd">تحقق من التحديث الآن</button><button class="ghost" id="st-updlog">عرض سجل التحديث</button><a class="ghost" id="st-updman" href="https://github.com/Hussin51/restaurant-inventory/releases/download/inventory-latest/RestaurantInventory-Setup.exe" style="text-decoration:none;padding:9px 16px;border-radius:10px;border:1px solid var(--line)">تنزيل المثبّت يدوياً</a></div>
   <div class="hint" id="st-updres"></div>
   <h2 style="margin-top:26px">وضع المشاهدة فقط (للحاسبة الثانية)</h2>
   <div class="hint" style="margin-top:0">فعّله بحاسبة ثانية تريد تتفرّج بيها على بياناتك بدون ما تعدّل. يمنع أي إضافة أو تعديل أو حذف، وما يكتب فوق نسخة السحابة. لتحديث البيانات بهذي الحاسبة: «استرجاع من نسخة احتياطية» بنسخة جديدة من الحاسبة الرئيسية.</div>
@@ -1462,17 +1463,37 @@ $("#bki-go").onclick=async()=>{const b=$("#bki-go");b.disabled=true;b.textConten
     $("#bkmodal").classList.remove("open");await load();toast(`تم تسجيل التكسير: ${r.count} مادة${r.errors?` · ${r.errors} انتخطت (فيها خطأ)`:""}`)}
   catch(e){toast(e.message,1)}finally{b.disabled=false;b.textContent="استيراد وتسجيل التكسير"}};
 const bkQS=()=>{const[a,b]=periodRange(BKP);return new URLSearchParams({kind:"breakage",from:a,to:b}).toString()};
-let BKE=null;
+let BKE=null,BKEL=[];
 $("#bke-cancel").onclick=()=>$("#bkemodal").classList.remove("open");
-function bkEdit(row){const m=(D.breakage||[]).find(x=>x.row===row);if(!m)return;BKE=m;
-  const it=byName(m.item),us=unitsOf(it);
-  $("#bke-item").textContent=`${m.code} · ${m.item}`;
-  $("#bke-unit").innerHTML=us.map(u=>`<option>${u}</option>`).join("");$("#bke-unit").value="قطعة";
-  $("#bke-qty").value=m.qty;$("#bke-date").value=String(m.date).slice(0,10);$("#bke-note").value=m.note||"";
-  $("#bkemodal").classList.add("open");$("#bke-qty").focus()}
-$("#bke-go").onclick=async()=>{const q=parseFloat($("#bke-qty").value);if(!(q>0))return toast("اكتب الكمية",1);
-  try{await api("/api/breakage_update",{row:BKE.row,qty:q,unit:$("#bke-unit").value,date:$("#bke-date").value,note:$("#bke-note").value});
-    $("#bkemodal").classList.remove("open");toast("تم تعديل التكسير");await load()}catch(e){toast(e.message,1)}};
+function bkeSum(){let q=0,v=0;BKEL.forEach((l,i)=>{const it=l.code&&byCode(l.code),pcs=(+l.qty||0)*(l.row?1:factor(it,l.unit||"قطعة")),val=l.row?pcs*l.price:pcs*(it?it.price_iqd||0:0);q+=pcs;v+=val;
+  const c=$("#bke-lines").querySelector(`tr[data-i="${i}"] .tot`);if(c)c.textContent=l.code?fmt(val):"—"});
+  $("#bke-sum").innerHTML=`<span>عدد المواد: <b>${BKEL.filter(l=>l.code).length}</b></span><span>مجموع القطع: <b>${fmt(q)}</b></span><span>قيمة التكسير: <b>${fmt(v)} دينار</b></span>`}
+function renderBke(){
+  $("#bke-lines").innerHTML=BKEL.map((l,i)=>{const it=l.code&&byCode(l.code),us=l.row?["قطعة"]:unitsOf(it);if(!us.includes(l.unit))l.unit="قطعة";
+    return`<tr data-i="${i}"><td class="num">${i+1}</td><td><div style="display:flex;gap:10px;align-items:center">${it?thumb(it):""}<div style="flex:1;min-width:0"><input class="pk" ${l.row?"readonly":""} placeholder="الكود أو اسم المادة" value="${esc(l.code?`${l.code} · ${l.name}`:"")}">${l.row?`<div class="sub">سعر القطعة المحفوظ ${fmt(l.price)} دينار</div>`:""}</div></div></td>
+     <td><input class="q num" type="number" min="0" step="any" value="${l.qty??""}" placeholder="الكمية"></td>
+     <td><select class="u">${us.map(u=>`<option ${u===l.unit?"selected":""}>${u}</option>`).join("")}</select></td>
+     <td class="num tot">—</td><td><button class="x" title="حذف">✕</button></td></tr>`}).join("");
+  [...$("#bke-lines").querySelectorAll("tr")].forEach((tr,i)=>{const l=BKEL[i],inp=tr.querySelector(".pk");
+    if(!l.row){attachPicker(inp,it=>{l.code=it.code;l.name=it.name;l.unit="قطعة";renderBke();$("#bke-lines").querySelector(`tr[data-i="${i}"] .q`).focus()});
+      inp.addEventListener("input",()=>{if(!inp.value.trim()){l.code="";l.name=""}})}
+    tr.querySelector(".u").onchange=e=>{l.unit=e.target.value;bkeSum()};
+    tr.querySelector(".q").oninput=e=>{l.qty=e.target.value;bkeSum()};
+    tr.querySelector(".x").onclick=()=>{BKEL.splice(i,1);renderBke()}});
+  bkeSum()}
+$("#bke-add").onclick=()=>{BKEL.push({});renderBke();const r=$("#bke-lines").querySelectorAll("tr");r[r.length-1].querySelector(".pk").focus()};
+function bkEdit(batch){const rows=(D.breakage||[]).filter(x=>x.batch===batch);if(!rows.length)return;BKE=batch;
+  BKEL=rows.map(m=>({row:m.row,code:m.code,name:m.item,qty:m.qty,unit:"قطعة",price:m.price}));
+  $("#bke-title").textContent=`تعديل تسجيل التكسير ${/^OLD-/.test(batch)?"("+batch.slice(4)+")":batch}`;
+  $("#bke-date").value=String(rows[0].date).slice(0,10);$("#bke-note").value=rows[0].note||"";
+  renderBke();$("#bkemodal").classList.add("open")}
+$("#bke-go").onclick=async()=>{
+  const ls=BKEL.filter(l=>l.code||+l.qty>0);if(!ls.length)return toast("ضيف مادة وحدة على الأقل، أو احذف التسجيل كله",1);
+  if(ls.some(l=>!l.code||!(+l.qty>0)))return toast("كل سطر لازم فيه مادة وكمية",1);
+  try{await api("/api/breakage_batch_save",{batch:BKE,date:$("#bke-date").value,note:$("#bke-note").value,lines:ls.map(l=>({row:l.row,item:l.name,qty:+l.qty,unit:l.unit||"قطعة"}))});
+    $("#bkemodal").classList.remove("open");toast("تم حفظ التعديل");await load()}catch(e){toast(e.message,1)}};
+$("#bke-del").onclick=async()=>{if(!confirm("تحذف تسجيل التكسير كله؟"))return;
+  try{await api("/api/breakage_batch_delete",{batch:BKE});$("#bkemodal").classList.remove("open");toast("تم الحذف");await load()}catch(e){toast(e.message,1)}};
 let BKSEQ=0;
 async function renderBk(){
   const seq=++BKSEQ;
@@ -1480,11 +1501,10 @@ async function renderBk(){
   document.querySelectorAll("#bk-per .chip").forEach(b=>b.onclick=()=>{BKP=b.dataset.p;renderBk()});
   const[a,b]=periodRange(BKP);
   const ms=(D.breakage||[]).filter(m=>(!a||String(m.date).slice(0,10)>=a)&&(!b||String(m.date).slice(0,10)<=b)).reverse();
-  $("#bk-body").innerHTML=ms.map(m=>{const it=byName(m.item),v=m.value;
-    return`<tr><td>${esc(String(m.date).slice(0,10))}</td><td class="name">${it?thumb(it,1):""} ${esc(m.item)}</td><td class="num">${fmt(m.qty)}</td><td class="num">${fmt(v)}</td><td>${esc(m.note||"")}</td><td style="white-space:nowrap"><button class="ghost" data-edit="${m.row}" style="padding:5px 12px">تعديل</button> <button class="ghost" data-row="${m.row}" style="padding:5px 12px">حذف</button></td></tr>`}).join("")||`<tr><td colspan="6" class="empty">ما كو تكسير بهالفترة</td></tr>`;
-  document.querySelectorAll("#bk-body button[data-edit]").forEach(x=>x.onclick=()=>bkEdit(+x.dataset.edit));
-  document.querySelectorAll("#bk-body button[data-row]").forEach(x=>x.onclick=async()=>{if(!confirm("تحذف هذا التسجيل؟"))return;
-    try{await api("/api/breakage_delete",{row:+x.dataset.row});toast("تم الحذف");await load()}catch(e){toast(e.message,1)}});
+  const gr={};ms.forEach(m=>{(gr[m.batch]=gr[m.batch]||[]).push(m)});
+  $("#bk-body").innerHTML=Object.entries(gr).map(([bt,rs])=>{const q=rs.reduce((a,x)=>a+x.qty,0),v=rs.reduce((a,x)=>a+x.value,0),names=rs.map(x=>x.item);
+    return`<tr class="click" data-batch="${esc(bt)}"><td><span class="code">${/^OLD-/.test(bt)?"—":esc(bt)}</span></td><td>${esc(String(rs[0].date).slice(0,10))}</td><td class="name">${rs.slice(0,3).map(x=>thumb(byName(x.item),1)).join("")} ${esc(names.slice(0,3).join("، "))}${names.length>3?` و${names.length-3} غيرها`:""}</td><td class="num">${fmt(rs.length)}</td><td class="num">${fmt(q)}</td><td class="num">${fmt(v)}</td><td>${esc(rs[0].note||"")}</td><td><button class="ghost" style="padding:5px 12px">فتح / تعديل</button></td></tr>`}).join("")||`<tr><td colspan="8" class="empty">ما كو تكسير بهالفترة</td></tr>`;
+  document.querySelectorAll("#bk-body tr[data-batch]").forEach(x=>x.onclick=()=>bkEdit(x.dataset.batch));
   try{const r=await api("/api/report?"+bkQS());if(CURV!=="brk"||seq!==BKSEQ)return;$("#bk-rep").innerHTML=repHTML(r)}
   catch(e){if(seq!==BKSEQ)return;$("#bk-rep").innerHTML=`<p style="padding:20px;text-align:center;color:#B91C1C;font-weight:700">${esc(e.message)}</p>`}}
 $("#bk-print").onclick=async()=>{try{printHTML(repHTML(await api("/api/report?"+bkQS())))}catch(e){toast(e.message,1)}};
@@ -1530,7 +1550,8 @@ $("#st-csave").onclick=async()=>{try{await api("/api/cloud",{path:$("#st-cdir").
 $("#st-cnow").onclick=async()=>{try{await api("/api/cloud_now",{});await load();cloudUI();toast("تم النسخ للسحابة")}catch(e){toast(e.message,1)}};
 $("#cn-go").onclick=()=>$("#setbtn").click();
 $("#st-auto").onchange=async()=>{try{await api("/api/autoupdate",{on:$("#st-auto").checked});toast($("#st-auto").checked?"التحديث التلقائي شغّال":"التحديث التلقائي مطفي")}catch(e){toast(e.message,1)}};
-$("#st-upd").onclick=()=>{$("#st-updres").textContent="جاري الفحص...";checkUpdate(true)};
+$("#st-updlog").onclick=async()=>{try{const r=await api("/api/update_log");$("#st-updres").style.whiteSpace="pre-wrap";$("#st-updres").style.direction="ltr";$("#st-updres").textContent=r.log}catch(e){toast(e.message,1)}};
+$("#st-upd").onclick=()=>{$("#st-updres").style.whiteSpace="";$("#st-updres").style.direction="";$("#st-updres").textContent="جاري الفحص...";checkUpdate(true)};
 $("#st-vo").onchange=async()=>{const on=$("#st-vo").checked;
   if(on&&!confirm("تفعّل وضع المشاهدة فقط بهذي الحاسبة؟\nما تكدر تعدّل ولا تضيف ولا تحذف إلا إذا رجّعته. (تكدر تسترجع نسخة جديدة وقت ما تريد).")){$("#st-vo").checked=false;return}
   try{await api("/api/viewonly",{on});await load();toast(on?"صارت نسخة مشاهدة فقط":"رجعت تشتغل عادي")}catch(e){toast(e.message,1);$("#st-vo").checked=!on}};
