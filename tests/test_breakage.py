@@ -102,7 +102,9 @@ class BreakageTests(unittest.TestCase):
             self.assertEqual(type(im.anchor).__name__, "TwoCellAnchor")
             self.assertEqual((im.anchor._from.row, im.anchor.to.row, im.anchor._from.col, im.anchor.to.col), (row, row, 2, 2))   # كل صورة جوّا خلية صفها
         self.assertTrue(ws.protection.sheet)
-        self.assertTrue(ws.protection.sort)
+        self.assertTrue(ws.protection.sort)                                   # الترتيب ممنوع
+        self.assertFalse(ws.protection.deleteRows)                            # وحذف صف المادة مسموح
+        self.assertTrue(all(ws.cell(r, c).protection.locked is False for r in (2, 3) for c in range(1, 7)))
 
     def test_delete_keeps_the_rest(self):
         breakage.add(self.s, date.today(), "المطبخ", "", [{"item": "كاسة", "qty": 1}, {"item": "صحن", "qty": 2}, {"item": "كاسة", "qty": 3}])

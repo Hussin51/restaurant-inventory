@@ -223,7 +223,7 @@ def _norm(s):
 
 def template(items, images=None):
     """قالب إكسل لمن يسوي الجرد: كل المواد (الكود والاسم والصورة جنب الاسم) وعمود فاضي للكمية المتكسرة.
-    الصور مثبّتة جوّا خلاياها، والورقة محمية (يكتب بس بأعمدة الكمية والوحدة والملاحظة) حتى ما ينخربط الترتيب."""
+    الصور مثبّتة جوّا خلاياها، والورقة محمية من الترتيب فقط (يكدر يكتب ويحذف صفوف المواد اللي ما يحتاجها)."""
     import io
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill, Protection
@@ -239,7 +239,7 @@ def template(items, images=None):
         c.font, c.fill, c.alignment = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor="1F4E78"), Alignment(horizontal="center", vertical="center")
         ws.column_dimensions[c.column_letter].width = w
     ws.row_dimensions[1].height = 24
-    ws["H1"] = "اكتب الكمية المتكسرة بس للمواد اللي فيها كسر، والباقي اتركه فاضي. الوحدة اختيارية (قطعة أو شد أو كارتون، الافتراضي قطعة)."
+    ws["H1"] = "اكتب الكمية المتكسرة بس للمواد اللي فيها كسر، والباقي اتركه فاضي أو احذف صفه. الوحدة اختيارية (قطعة أو شد أو كارتون، الافتراضي قطعة). لا ترتّب الصفوف."
     ws["H1"].font = Font(italic=True, color="777777")
     ws.freeze_panes = "A2"
     rows = sorted(items, key=lambda x: (x.get("cat") or "", x["code"]))
@@ -247,10 +247,11 @@ def template(items, images=None):
         for j, v in ((1, it["code"]), (2, it["name"])):
             c = ws.cell(i, j, v)
             c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=(j == 2))
-        for j in (4, 5, 6):
+        for j in (1, 2, 3, 4, 5, 6):
             c = ws.cell(i, j)
-            c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=(j == 6))
-            c.protection = Protection(locked=False)
+            if j >= 4:
+                c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=(j == 6))
+            c.protection = Protection(locked=False)          # كل الخلايا مفتوحة عشان يكدر يحذف الصفوف (المحمي بس الترتيب)
         ws.cell(i, 4).fill = PatternFill("solid", fgColor="FFF2CC")
         ws.row_dimensions[i].height = 60
         p = (images or {}).get(it["code"])
@@ -260,6 +261,8 @@ def template(items, images=None):
     ws.auto_filter.ref = f"A1:F{len(rows) + 1}"
     ws.protection.sheet = True                  # بدون كلمة سر (يكدر يفك الحماية إذا يريد)
     ws.protection.sort = True                   # ممنوع الترتيب (يخرّب مكان الصور)
+    ws.protection.insertRows = True             # ممنوع إدراج صفوف
+    ws.protection.deleteRows = False            # حذف صف مادة (مع صورتها) مسموح
     ws.protection.autoFilter = False            # البحث/الفلترة مسموح
     ws.protection.formatColumns = False
     ws.protection.formatRows = False
