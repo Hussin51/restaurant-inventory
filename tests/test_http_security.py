@@ -105,6 +105,13 @@ class HttpSecurityTests(unittest.TestCase):
             self.assertEqual(self.req("/api/autoupdate", {"on": True}, ok), 200)
         self.assertTrue(app.DATA.auto_update())
 
+    def test_breakage_import_endpoints(self):
+        import base64
+        ok = {"X-Requested-With": "jard", "Origin": f"http://127.0.0.1:{self.port}"}
+        self.assertEqual(self.req("/api/breakage_template"), 200)
+        self.assertEqual(self.req("/api/breakage_import_apply", {"data": ""}), 403)                 # بدون ترويسة البرنامج
+        self.assertEqual(self.req("/api/breakage_import_apply", {"data": ""}, ok), 400)             # ملف فاضي = رسالة واضحة مو انهيار
+
 
 if __name__ == "__main__":
     unittest.main()

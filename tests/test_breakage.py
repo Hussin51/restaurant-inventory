@@ -84,6 +84,57 @@ class BreakageTests(unittest.TestCase):
         self.assertEqual(len(wb2.active._images), 0)
         self.assertFalse([c.value for row in wb2.active.iter_rows() for c in row if c.value == "صورة"])
 
+    def _fill(self, rows):
+        import io
+        from openpyxl import load_workbook
+        wb = load_workbook(io.BytesIO(breakage.template(self.s.items())))
+        ws = wb.active
+        for r in range(2, ws.max_row + 1):
+            code = ws.cell(r, 1).value
+            if code in rows:
+                q, u = rows[code]
+                ws.cell(r, 3, q)
+                if u:
+                    ws.cell(r, 4, u)
+        out = io.BytesIO()
+        wb.save(out)
+        return out.getvalue()
+
+    def test_template_lists_all_items_and_import_takes_only_broken_ones(self):
+        import io
+        from openpyxl import load_workbook
+        ws = load_workbook(io.BytesIO(breakage.template(self.s.items()))).active
+        self.assertEqual([ws.cell(r, 1).value for r in range(2, 4)], ["A1", "B1"])
+        p = breakage.parse(self._fill({"A1": (2, "كارتون")}), self.s.items())
+        self.assertEqual(p["counts"], {"ok": 1, "error": 0, "skip": 1, "pieces": 24, "value": 24000})   # صحن بدون كسر ينتخطى
+        r = p["rows"][0]
+        self.assertEqual((r["code"], r["name"], r["qty"], r["unit"], r["price"]), ("A1", "كاسة", 2, "كارتون", 1000))
+
+    def test_import_errors_are_reported_not_saved(self):
+        import io
+        from openpyxl import load_workbook
+        wb = load_workbook(io.BytesIO(breakage.template(self.s.items())))
+        ws = wb.active
+        ws["C2"], ws["C3"] = "abc", 2
+        ws["D3"] = "كارتون"                                              # الصحن ما إله كارتون
+        ws.cell(4, 1, "ZZ9"); ws.cell(4, 3, 1)                           # مادة مجهولة
+        out = io.BytesIO(); wb.save(out)
+        p = breakage.parse(out.getvalue(), self.s.items())
+        self.assertEqual([r["status"] for r in p["rows"]], ["error", "error", "error"])
+        self.assertEqual(p["counts"]["ok"], 0)
+
+    def test_matching_by_name_and_foreign_headers(self):
+        import io
+        from openpyxl import Workbook
+        wb = Workbook(); ws = wb.active
+        ws.append(["جرد فرع"]); ws.append([])
+        ws.append(["اسم المادة", "الكسر"]); ws.append(["كاسة", 3]); ws.append(["صحن", None]); ws.append(["صحن", 0])
+        out = io.BytesIO(); wb.save(out)
+        p = breakage.parse(out.getvalue(), self.s.items())
+        self.assertEqual((p["counts"]["ok"], p["counts"]["skip"], p["rows"][0]["code"]), (1, 2, "A1"))
+        with self.assertRaises(ValueError):
+            Wb = Workbook(); Wb.active.append(["x", "y"]); o = io.BytesIO(); Wb.save(o); breakage.parse(o.getvalue(), self.s.items())
+
     def test_old_file_without_the_sheet_is_upgraded(self):
         import openpyxl
         wb = openpyxl.load_workbook(self.s.path)

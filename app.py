@@ -12,12 +12,12 @@ import breakage
 import updater
 from urllib.parse import urlparse, parse_qs, quote, unquote
 
-VERSION = "1.11.3"
+VERSION = "1.12.0"
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 LOCK = threading.Lock()
 PENDING = False
 LAST_WRITE = 0.0
-WRITE_PATHS = ("/api/movement", "/api/breakage", "/api/breakage_delete", "/api/invoice", "/api/item", "/api/item_update", "/api/image", "/api/supplier", "/api/supplier_update", "/api/settings", "/api/restore", "/api/count", "/api/import_apply", "/api/inv_import_apply", "/api/sort_items", "/api/item_delete", "/api/items_delete", "/api/invoice_delete", "/api/supplier_delete", "/api/movement_delete", "/api/cl_item", "/api/cl_receive", "/api/cl_issue", "/api/cl_adjust", "/api/cl_doc_delete", "/api/cl_item_delete", "/api/cl_move_delete", "/api/cl_buy", "/api/cl_buy_delete")
+WRITE_PATHS = ("/api/movement", "/api/breakage", "/api/breakage_delete", "/api/breakage_import_apply", "/api/invoice", "/api/item", "/api/item_update", "/api/image", "/api/supplier", "/api/supplier_update", "/api/settings", "/api/restore", "/api/count", "/api/import_apply", "/api/inv_import_apply", "/api/sort_items", "/api/item_delete", "/api/items_delete", "/api/invoice_delete", "/api/supplier_delete", "/api/movement_delete", "/api/cl_item", "/api/cl_receive", "/api/cl_issue", "/api/cl_adjust", "/api/cl_doc_delete", "/api/cl_item_delete", "/api/cl_move_delete", "/api/cl_buy", "/api/cl_buy_delete")
 VIEW_OK = ("/api/pdf", "/api/autoupdate", "/api/viewonly", "/api/restore", "/api/quit", "/api/open", "/api/openfolder", "/api/update_install")
 PDF_PAGES = {}
 FALLBACK_BROWSERS = ("/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome")
@@ -128,6 +128,17 @@ class H(BaseHTTPRequestHandler):
         if path in ("/logo.png", "/logo-round.png", "/favicon.png"):
             fp = os.path.join(BASE, "web", path[1:])
             self.send(200, open(fp, "rb").read(), "image/png") if os.path.isfile(fp) else self.send(404, b"")
+        elif path == "/api/breakage_template":
+            with LOCK:
+                its = STORE.items()
+            imgs = {i["code"]: os.path.join(IMG_DIR, i["image"]) for i in its if i.get("image") and os.path.isfile(os.path.join(IMG_DIR, i["image"]))}
+            z = breakage.template(its, imgs)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            self.send_header("Content-Disposition", "attachment; filename=\"breakage_template.xlsx\"; filename*=UTF-8''" + quote("قالب_التكسير.xlsx"))
+            self.send_header("Content-Length", str(len(z)))
+            self.end_headers()
+            self.wfile.write(z)
         elif path == "/api/items_template":
             phone = qs.get("kind") == "phone"
             z = importer.build_phone_template() if phone else importer.build_template(CATEGORIES)
@@ -254,6 +265,22 @@ class H(BaseHTTPRequestHandler):
                     from datetime import datetime
                     d = datetime.strptime(b.get("date") or date.today().isoformat(), "%Y-%m-%d").date()
                     res["count"] = breakage.add(STORE, d, b.get("dept", ""), b.get("note", ""), b.get("lines") or [])
+            elif p in ("/api/breakage_import_preview", "/api/breakage_import_apply"):
+                raw = base64.b64decode((b.get("data") or "").split(",")[-1] or b"")
+                with LOCK:
+                    parsed = breakage.parse(raw, STORE.items())
+                    if p == "/api/breakage_import_preview":
+                        res.update(parsed)
+                    else:
+                        from datetime import datetime
+                        good = [r for r in parsed["rows"] if r["status"] == "ok"]
+                        if not good:
+                            raise ValueError("ما كو سطور فيها كسر بالملف")
+                        d = datetime.strptime(b.get("date") or date.today().isoformat(), "%Y-%m-%d").date()
+                        DATA.make_backup("before-import")
+                        res["count"] = breakage.add(STORE, d, "", b.get("note", ""), [dict(item=r["name"], qty=r["qty"], unit=r["unit"], note=r["note"]) for r in good])
+                        res["skipped"] = parsed["counts"]["skip"]
+                        res["errors"] = parsed["counts"]["error"]
             elif p == "/api/breakage_delete":
                 with LOCK:
                     breakage.delete(STORE, int(b["row"]))

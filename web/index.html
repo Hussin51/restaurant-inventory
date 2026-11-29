@@ -185,7 +185,7 @@ tr.counted{background:var(--brand-soft)}
 @media(max-width:760px){table.lines,table.lines tbody{display:block;width:100%}table.lines thead{display:none}table.lines tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 0;border-bottom:1px solid var(--line,#e5e7eb);position:relative}table.lines td{display:block;padding:0;border:0;min-width:0}table.lines td:nth-child(1){display:none}table.lines td:nth-child(2){grid-column:1/-1}table.lines td:last-child{position:absolute;left:0;top:12px}table.lines td.tot{align-self:center;font-weight:700}table.lines input,table.lines select{width:100%}.lines td{padding:0}}
 @media(max-width:760px){body{flex-direction:column}.side{position:static;width:auto;height:auto;flex-direction:row;overflow-x:auto;padding:10px;gap:2px}.logo,.fileinfo,.sp{display:none}.nav{width:auto;white-space:nowrap;padding:9px 12px}main{padding:18px 16px}.types{grid-template-columns:repeat(3,1fr)}.types.t4{grid-template-columns:repeat(2,1fr)}.row,.row3{grid-template-columns:1fr}.dlg.wide>div[style*="grid-template-columns:210px"]{grid-template-columns:1fr!important}}
 /* لمسات تصميم */
-body.vo #headbtn,body.vo .save,body.vo .danger,body.vo #bk-form,body.vo #it-import,body.vo #it-bulk,body.vo .selc,body.vo #it-all,body.vo .gsel,body.vo #i-imp,body.vo .nav[data-v=invnew],body.vo .nav[data-v=count],body.vo .quick .main,body.vo .quick [data-t],body.vo #cl-tabs .chip[data-k=buy],body.vo #cl-tabs .chip[data-k=issue],body.vo .modal:not(#setmodal) .primary,body.vo #ln-go{display:none!important}
+body.vo #headbtn,body.vo .save,body.vo .danger,body.vo #bk-form,body.vo #bk-impbar,body.vo #it-import,body.vo #it-bulk,body.vo .selc,body.vo #it-all,body.vo .gsel,body.vo #i-imp,body.vo .nav[data-v=invnew],body.vo .nav[data-v=count],body.vo .quick .main,body.vo .quick [data-t],body.vo #cl-tabs .chip[data-k=buy],body.vo #cl-tabs .chip[data-k=issue],body.vo .modal:not(#setmodal) .primary,body.vo #ln-go{display:none!important}
 .impbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--brand-soft);color:var(--brand);border-radius:12px;padding:10px 16px;margin-bottom:16px;font-weight:600;font-size:14px}
 .impbar .ghost{background:var(--surface);color:var(--ink)}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
@@ -443,6 +443,7 @@ tbody tr:hover td{background:var(--soft)}
   </section>
   <!-- التكسير -->
   <section id="v-brk" class="hide">
+    <div class="impbar" id="bk-impbar"><span>الجرد يسويه ناس ثانية؟ نزّل <b>قالب الجرد</b> وارسله لهم، يكتبون الكمية المتكسرة بس للمواد اللي فيها كسر، وترجع تستورد الملف هنا (تنضاف بس المواد اللي فيها كسر).</span><span style="display:flex;gap:8px;flex-wrap:wrap"><a class="ghost" href="/api/breakage_template" style="text-decoration:none;padding:9px 16px;border-radius:10px;border:1px solid var(--line)">تحميل قالب الجرد</a><button type="button" class="primary" id="bk-imp">استيراد ملف التكسير</button><input type="file" id="bk-imp-file" accept=".xlsx" class="hide"></span></div>
     <div class="card pad" id="bk-form">
       <h2>تسجيل تكسير</h2><p class="hint" style="margin:0">للتقرير فقط: ما ينقص من رصيد المخزن.</p>
       <div class="row" style="margin-top:6px"><div><label>التاريخ</label><input id="bk-date" type="date"></div><div><label>ملاحظة (اختياري)</label><input id="bk-note" placeholder="مثلاً: انكسروا بالغسيل"></div></div>
@@ -552,6 +553,13 @@ tbody tr:hover td{background:var(--soft)}
   <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin-top:14px"><input type="checkbox" id="ip-create" checked> أنشئ المواد الجديدة تلقائياً (بالاسم والسعر والصورة اللي بالملف)</label>
   <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="ip-upd" checked> حدّث سعر المواد بآخر سعر شراء</label>
   <div class="btns"><button class="primary" id="ip-go">إنشاء الفاتورة</button><button class="ghost" id="ip-cancel">إلغاء</button></div>
+</div></div>
+<div class="modal" id="bkmodal"><div class="card dlg wide">
+  <h2>استيراد ملف التكسير</h2>
+  <div class="row"><div><label style="margin-top:0">التاريخ</label><input id="bki-date" type="date"></div><div><label style="margin-top:0">ملاحظة (اختياري)</label><input id="bki-note" placeholder="مثلاً: جرد نهاية الشهر"></div></div>
+  <div class="hint" id="bki-sum" style="margin:12px 0 6px;font-size:14px"></div>
+  <div class="tw" style="max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px"><table><thead><tr><th>#</th><th>الكود</th><th>المادة</th><th class="num">الكمية</th><th class="num">سعر القطعة</th><th class="num">القيمة</th><th>الحالة</th></tr></thead><tbody id="bki-body"></tbody></table></div>
+  <div class="btns"><button class="primary" id="bki-go">استيراد وتسجيل التكسير</button><button class="ghost" id="bki-cancel">إلغاء</button></div>
 </div></div>
 <div class="modal" id="pgmodal"><div class="card dlg">
   <h2>PDF بوضع عرض الصور</h2>
@@ -1430,6 +1438,21 @@ $("#bk-save").onclick=async()=>{
   try{await api("/api/breakage",{date:$("#bk-date").value,note:$("#bk-note").value,lines:ls.map(l=>({item:l.name,qty:+l.qty,unit:l.unit||"قطعة"}))});
     toast(`تم تسجيل التكسير: ${ls.length} مادة`);BK=[{}];$("#bk-note").value="";await load();renderBkLines()}
   catch(e){toast(e.message,1)}finally{b.disabled=false}};
+let BKRAW="";
+$("#bk-imp").onclick=()=>$("#bk-imp-file").click();
+$("#bk-imp-file").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  const fr=new FileReader();fr.onload=async()=>{BKRAW=fr.result;
+    try{const r=await api("/api/breakage_import_preview",{data:BKRAW}),c=r.counts;
+      $("#bki-date").value=today();$("#bki-note").value="";
+      $("#bki-sum").textContent=`${c.ok} مادة فيها كسر (${fmt(c.pieces)} قطعة، بقيمة ${fmt(c.value)} دينار)${c.skip?` · ${c.skip} مادة بدون كسر تنتخطى`:""}${c.error?` · ${c.error} فيها خطأ (تنتخطى)`:""}`;
+      $("#bki-body").innerHTML=r.rows.map((x,i)=>`<tr><td class="num">${i+1}</td><td><span class="code">${esc(x.code||"—")}</span></td><td>${esc(x.name)}</td><td class="num">${fmt(x.qty)} ${esc(x.unit)}</td><td class="num">${fmt(x.price)}</td><td class="num">${fmt(x.value)}</td><td>${x.status==="ok"?'<span class="pill in">تنضاف</span>':`<span class="pill out" title="${esc(x.message)}">خطأ: ${esc(x.message)}</span>`}</td></tr>`).join("")||`<tr><td colspan="7" class="empty">ما كو مواد فيها كمية متكسرة بالملف</td></tr>`;
+      $("#bki-go").disabled=!c.ok;$("#bkmodal").classList.add("open")}
+    catch(er){toast(er.message,1)}};fr.readAsDataURL(f)};
+$("#bki-cancel").onclick=()=>$("#bkmodal").classList.remove("open");
+$("#bki-go").onclick=async()=>{const b=$("#bki-go");b.disabled=true;b.textContent="جاري التسجيل...";
+  try{const r=await api("/api/breakage_import_apply",{data:BKRAW,date:$("#bki-date").value,note:$("#bki-note").value});
+    $("#bkmodal").classList.remove("open");await load();toast(`تم تسجيل التكسير: ${r.count} مادة${r.errors?` · ${r.errors} انتخطت (فيها خطأ)`:""}`)}
+  catch(e){toast(e.message,1)}finally{b.disabled=false;b.textContent="استيراد وتسجيل التكسير"}};
 const bkQS=()=>{const[a,b]=periodRange(BKP);return new URLSearchParams({kind:"breakage",from:a,to:b}).toString()};
 let BKSEQ=0;
 async function renderBk(){
