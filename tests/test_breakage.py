@@ -66,6 +66,24 @@ class BreakageTests(unittest.TestCase):
         self.assertEqual(reports.build("breakage", self.s.all(), "2000-01-01", "2000-01-31")["cards"][1]["value"], 0)
         self.assertTrue(reports.build_xlsx(r, "مطعم")[:2] == b"PK")
 
+    def test_excel_report_carries_item_pictures(self):
+        import io
+        from openpyxl import load_workbook
+        from PIL import Image
+        png = os.path.join(self.tmp, "a1.png")
+        Image.new("RGB", (80, 60), (200, 120, 60)).save(png)
+        breakage.add(self.s, date.today(), "", "", [{"item": "كاسة", "qty": 2}, {"item": "صحن", "qty": 1}])
+        r = reports.build("breakage", self.s.all())
+        wb = load_workbook(io.BytesIO(reports.build_xlsx(r, "مطعم", None, {"A1": png})))
+        ws = wb.active
+        self.assertEqual(len(ws._images), 2)                               # صورة الكاسة بالجدولين (حسب المادة + التفاصيل)
+        heads = [c.value for row in ws.iter_rows() for c in row if c.value == "صورة"]
+        self.assertEqual(len(heads), 2)
+        # بدون صور ما يضيف عمود
+        wb2 = load_workbook(io.BytesIO(reports.build_xlsx(r, "مطعم")))
+        self.assertEqual(len(wb2.active._images), 0)
+        self.assertFalse([c.value for row in wb2.active.iter_rows() for c in row if c.value == "صورة"])
+
     def test_old_file_without_the_sheet_is_upgraded(self):
         import openpyxl
         wb = openpyxl.load_workbook(self.s.path)

@@ -12,7 +12,7 @@ import breakage
 import updater
 from urllib.parse import urlparse, parse_qs, quote, unquote
 
-VERSION = "1.11.2"
+VERSION = "1.11.3"
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 LOCK = threading.Lock()
 PENDING = False
@@ -146,7 +146,8 @@ class H(BaseHTTPRequestHandler):
                 if path == "/api/report":
                     self.send(200, to_json(rep))
                 else:
-                    z = reports.build_xlsx(rep, rep["restaurant"], os.path.join(BASE, "assets", "logo-xl.png"))
+                    imgs = {i["code"]: os.path.join(IMG_DIR, i["image"]) for i in data["items"] if i.get("image") and os.path.isfile(os.path.join(IMG_DIR, i["image"]))}
+                    z = reports.build_xlsx(rep, rep["restaurant"], os.path.join(BASE, "assets", "logo-xl.png"), imgs)
                     fn = f"{rep['title']}_{__import__('datetime').date.today()}.xlsx"
                     ascii_name = f"report_{qs.get('kind', 'x')}_{__import__('datetime').date.today()}.xlsx"
                     self.send_response(200)

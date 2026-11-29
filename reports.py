@@ -373,7 +373,7 @@ def build(kind, data, a="", b="", dept="", supplier="", factor=2.0, employee_nam
 
 
 # ---------------------------------------------------------------- تصدير إكسل
-def build_xlsx(rep, restaurant, logo_path=None):
+def build_xlsx(rep, restaurant, logo_path=None, images=None):
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     wb = Workbook()
@@ -397,15 +397,27 @@ def build_xlsx(rep, restaurant, logo_path=None):
         r += 1
     r += 1
     width = {}
+    pics = []                                                 # (صف, ملف صورة) تنحط بعد ما تكتمل الجداول
     for t in rep["tables"]:
         ws.cell(r, 1, t["title"]).font = Font(name=F, bold=True, size=12, color="1F4E78")
         r += 1
-        for j, col in enumerate(t["columns"], 1):
+        cols, rows_ = t["columns"], t["rows"]
+        k = cols.index("الكود") if "الكود" in cols else -1
+        has_img = bool(images) and k >= 0 and any(images.get(str(row[k])) for row in rows_)
+        if has_img:
+            cols = ["صورة"] + list(cols)
+            rows_ = [[""] + list(row) for row in rows_]
+        for j, col in enumerate(cols, 1):
             x = ws.cell(r, j, col)
             x.font, x.fill, x.border, x.alignment = hf, hfill, bd, Alignment(horizontal="center", vertical="center", wrap_text=True)
             width[j] = max(width.get(j, 10), len(str(col)) + 4)
         r += 1
-        for row in t["rows"]:
+        for row in rows_:
+            if has_img:
+                p = images.get(str(row[k + 1]))
+                if p:
+                    pics.append((r, p))
+                    ws.row_dimensions[r].height = 54
             for j, v in enumerate(row, 1):
                 x = ws.cell(r, j, v)
                 x.font, x.border = Font(name=F), bd
@@ -419,6 +431,28 @@ def build_xlsx(rep, restaurant, logo_path=None):
         ws.cell(r, 1, rep["note"]).font = Font(name=F, italic=True, size=10, color="777777")
     for j, w in width.items():
         ws.column_dimensions[ws.cell(1, j).column_letter].width = w
+    if pics:
+        from openpyxl.drawing.image import Image as XImage
+        from PIL import Image as PImage
+        cache = {}
+        for rr, p in pics:
+            try:
+                if p not in cache:
+                    im = PImage.open(p).convert("RGBA")
+                    bg = PImage.new("RGBA", im.size, "white")
+                    bg.alpha_composite(im)
+                    bg = bg.convert("RGB")
+                    bg.thumbnail((110, 110))
+                    cache[p] = bg
+                buf = io.BytesIO()
+                cache[p].save(buf, "PNG")
+                buf.seek(0)
+                xi = XImage(buf)
+                xi.width, xi.height = (cache[p].width * 50 // max(cache[p].size), cache[p].height * 50 // max(cache[p].size))
+                ws.add_image(xi, f"A{rr}")
+            except Exception:
+                pass
+        ws.column_dimensions["A"].width = 12
     ws.column_dimensions["A"].width = max(ws.column_dimensions["A"].width or 10, 26)
     if logo_path and os.path.exists(logo_path):
         try:
