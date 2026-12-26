@@ -222,50 +222,40 @@ def _norm(s):
 
 
 def template(items, images=None):
-    """قالب إكسل لمن يسوي الجرد: كل المواد (الكود والاسم والصورة جنب الاسم) وعمود فاضي للكمية المتكسرة.
-    الصور مثبّتة جوّا خلاياها، والورقة محمية من الترتيب فقط (يكدر يكتب ويحذف صفوف المواد اللي ما يحتاجها)."""
+    """قالب إكسل لمن يسوي الجرد: كل المواد (الكود والاسم والاستخدام والصورة) وعمود فاضي للكمية المتكسرة.
+    الصور مثبّتة جوّا خلاياها (تتحرك وتنحذف مع صفها). الورقة بدون حماية حتى يكدر يحذف الصفوف اللي ما يحتاجها."""
     import io
     from openpyxl import Workbook
-    from openpyxl.styles import Alignment, Font, PatternFill, Protection
+    from openpyxl.styles import Alignment, Font, PatternFill
     import xlimg
     wb = Workbook()
     ws = wb.active
     ws.title = "التكسير"
     ws.sheet_view.rightToLeft = True
-    heads = ["الكود", "المادة", "صورة", "الكمية المتكسرة", "الوحدة", "ملاحظة"]
-    widths = [14, 36, 16, 18, 12, 28]
+    heads = ["الكود", "المادة", "الاستخدام", "صورة", "الكمية المتكسرة", "الوحدة", "ملاحظة"]
+    widths = [14, 36, 26, 16, 18, 12, 28]
+    IMG, QTY = 4, 5
     for j, (h, w) in enumerate(zip(heads, widths), 1):
         c = ws.cell(1, j, h)
         c.font, c.fill, c.alignment = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor="1F4E78"), Alignment(horizontal="center", vertical="center")
         ws.column_dimensions[c.column_letter].width = w
     ws.row_dimensions[1].height = 24
-    ws["H1"] = "اكتب الكمية المتكسرة بس للمواد اللي فيها كسر، والباقي اتركه فاضي أو احذف صفه. الوحدة اختيارية (قطعة أو شد أو كارتون، الافتراضي قطعة). لا ترتّب الصفوف."
-    ws["H1"].font = Font(italic=True, color="777777")
+    ws["I1"] = "اكتب الكمية المتكسرة بس للمواد اللي فيها كسر، والباقي اتركه فاضي أو احذف صفه. الوحدة اختيارية (قطعة أو شد أو كارتون، الافتراضي قطعة)."
+    ws["I1"].font = Font(italic=True, color="777777")
     ws.freeze_panes = "A2"
     rows = sorted(items, key=lambda x: (x.get("cat") or "", x["code"]))
     for i, it in enumerate(rows, 2):
-        for j, v in ((1, it["code"]), (2, it["name"])):
-            c = ws.cell(i, j, v)
-            c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=(j == 2))
-        for j in (1, 2, 3, 4, 5, 6):
-            c = ws.cell(i, j)
-            if j >= 4:
-                c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=(j == 6))
-            c.protection = Protection(locked=False)          # كل الخلايا مفتوحة عشان يكدر يحذف الصفوف (المحمي بس الترتيب)
-        ws.cell(i, 4).fill = PatternFill("solid", fgColor="FFF2CC")
+        for j, v in ((1, it["code"]), (2, it["name"]), (3, it.get("usage") or None)):
+            ws.cell(i, j, v).alignment = Alignment(horizontal="center", vertical="center", wrap_text=(j in (2, 3)))
+        for j in (QTY, QTY + 1, QTY + 2):
+            ws.cell(i, j).alignment = Alignment(horizontal="center", vertical="center", wrap_text=(j == QTY + 2))
+        ws.cell(i, QTY).fill = PatternFill("solid", fgColor="FFF2CC")
         ws.row_dimensions[i].height = 60
         p = (images or {}).get(it["code"])
         im = xlimg.load(p) if p else None
         if im:
-            xlimg.place(ws, im, i, 3, widths[2], 60)
-    ws.auto_filter.ref = f"A1:F{len(rows) + 1}"
-    ws.protection.sheet = True                  # بدون كلمة سر (يكدر يفك الحماية إذا يريد)
-    ws.protection.sort = True                   # ممنوع الترتيب (يخرّب مكان الصور)
-    ws.protection.insertRows = True             # ممنوع إدراج صفوف
-    ws.protection.deleteRows = False            # حذف صف مادة (مع صورتها) مسموح
-    ws.protection.autoFilter = False            # البحث/الفلترة مسموح
-    ws.protection.formatColumns = False
-    ws.protection.formatRows = False
+            xlimg.place(ws, im, i, IMG, widths[IMG - 1], 60)
+    ws.auto_filter.ref = f"A1:G{len(rows) + 1}"
     out = io.BytesIO()
     wb.save(out)
     return out.getvalue()

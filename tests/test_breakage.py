@@ -100,11 +100,9 @@ class BreakageTests(unittest.TestCase):
         self.assertEqual(len(ws._images), 2)
         for im, row in zip(sorted(ws._images, key=lambda i: i.anchor._from.row), (1, 2)):
             self.assertEqual(type(im.anchor).__name__, "TwoCellAnchor")
-            self.assertEqual((im.anchor._from.row, im.anchor.to.row, im.anchor._from.col, im.anchor.to.col), (row, row, 2, 2))   # كل صورة جوّا خلية صفها
-        self.assertTrue(ws.protection.sheet)
-        self.assertTrue(ws.protection.sort)                                   # الترتيب ممنوع
-        self.assertFalse(ws.protection.deleteRows)                            # وحذف صف المادة مسموح
-        self.assertTrue(all(ws.cell(r, c).protection.locked is False for r in (2, 3) for c in range(1, 7)))
+            self.assertEqual((im.anchor._from.row, im.anchor.to.row, im.anchor._from.col, im.anchor.to.col), (row, row, 3, 3))   # كل صورة جوّا خلية صفها (عمود الصورة الرابع)
+        self.assertFalse(ws.protection.sheet)                                 # بدون حماية: يكدر يحذف الصفوف
+        self.assertEqual([c.value for c in ws[1][:7]], ["الكود", "المادة", "الاستخدام", "صورة", "الكمية المتكسرة", "الوحدة", "ملاحظة"])
 
     def test_delete_keeps_the_rest(self):
         breakage.add(self.s, date.today(), "المطبخ", "", [{"item": "كاسة", "qty": 1}, {"item": "صحن", "qty": 2}, {"item": "كاسة", "qty": 3}])
@@ -156,12 +154,21 @@ class BreakageTests(unittest.TestCase):
             code = ws.cell(r, 1).value
             if code in rows:
                 q, u = rows[code]
-                ws.cell(r, 4, q)
+                ws.cell(r, 5, q)
                 if u:
-                    ws.cell(r, 5, u)
+                    ws.cell(r, 6, u)
         out = io.BytesIO()
         wb.save(out)
         return out.getvalue()
+
+    def test_template_has_usage_column(self):
+        import io
+        from openpyxl import load_workbook
+        self.s.update_item("A1", "أدوات", "قطعة", 1000, 5, carton=12, usage="تقديم المشروبات")
+        ws = load_workbook(io.BytesIO(breakage.template(self.s.items()))).active
+        self.assertEqual((ws["C1"].value, ws["C2"].value, ws["C3"].value), ("الاستخدام", "تقديم المشروبات", None))
+        p = breakage.parse(self._fill({"A1": (1, "")}), self.s.items())               # والاستيراد يتعرف على الأعمدة بعد إضافته
+        self.assertEqual((p["counts"]["ok"], p["rows"][0]["code"]), (1, "A1"))
 
     def test_template_lists_all_items_and_import_takes_only_broken_ones(self):
         import io
@@ -178,9 +185,9 @@ class BreakageTests(unittest.TestCase):
         from openpyxl import load_workbook
         wb = load_workbook(io.BytesIO(breakage.template(self.s.items())))
         ws = wb.active
-        ws["D2"], ws["D3"] = "abc", 2
-        ws["E3"] = "كارتون"                                              # الصحن ما إله كارتون
-        ws.cell(4, 1, "ZZ9"); ws.cell(4, 4, 1)                           # مادة مجهولة
+        ws["E2"], ws["E3"] = "abc", 2
+        ws["F3"] = "كارتون"                                              # الصحن ما إله كارتون
+        ws.cell(4, 1, "ZZ9"); ws.cell(4, 5, 1)                           # مادة مجهولة
         out = io.BytesIO(); wb.save(out)
         p = breakage.parse(out.getvalue(), self.s.items())
         self.assertEqual([r["status"] for r in p["rows"]], ["error", "error", "error"])
