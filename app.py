@@ -12,12 +12,12 @@ import breakage
 import updater
 from urllib.parse import urlparse, parse_qs, quote, unquote
 
-VERSION = "1.13.2"
+VERSION = "1.14.0"
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 LOCK = threading.Lock()
 PENDING = False
 LAST_WRITE = 0.0
-WRITE_PATHS = ("/api/movement", "/api/breakage", "/api/breakage_delete", "/api/breakage_update", "/api/breakage_batch_save", "/api/breakage_batch_delete", "/api/breakage_import_apply", "/api/invoice", "/api/item", "/api/item_update", "/api/image", "/api/supplier", "/api/supplier_update", "/api/settings", "/api/restore", "/api/count", "/api/import_apply", "/api/inv_import_apply", "/api/sort_items", "/api/item_delete", "/api/items_delete", "/api/invoice_delete", "/api/supplier_delete", "/api/movement_delete", "/api/cl_item", "/api/cl_receive", "/api/cl_issue", "/api/cl_adjust", "/api/cl_doc_delete", "/api/cl_item_delete", "/api/cl_move_delete", "/api/cl_buy", "/api/cl_buy_delete")
+WRITE_PATHS = ("/api/movement", "/api/breakage", "/api/breakage_delete", "/api/breakage_update", "/api/breakage_batch_save", "/api/breakage_batch_delete", "/api/breakage_import_apply", "/api/invoice", "/api/invoice_update", "/api/item", "/api/item_update", "/api/image", "/api/supplier", "/api/supplier_update", "/api/settings", "/api/restore", "/api/count", "/api/import_apply", "/api/inv_import_apply", "/api/sort_items", "/api/item_delete", "/api/items_delete", "/api/invoice_delete", "/api/supplier_delete", "/api/movement_delete", "/api/cl_item", "/api/cl_receive", "/api/cl_issue", "/api/cl_adjust", "/api/cl_doc_delete", "/api/cl_item_delete", "/api/cl_move_delete", "/api/cl_buy", "/api/cl_buy_delete")
 VIEW_OK = ("/api/pdf", "/api/autoupdate", "/api/viewonly", "/api/restore", "/api/quit", "/api/open", "/api/openfolder", "/api/update_install")
 PDF_PAGES = {}
 FALLBACK_BROWSERS = ("/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome")
@@ -325,6 +325,10 @@ class H(BaseHTTPRequestHandler):
             elif p == "/api/invoice":
                 with LOCK:
                     res["no"] = STORE.add_invoice(b)
+            elif p == "/api/invoice_update":
+                with LOCK:
+                    DATA.make_backup("before-delete")
+                    res["no"] = STORE.update_invoice(b.get("no", ""), b)
             elif p == "/api/item":
                 with LOCK:
                     STORE.add_item(b["code"], b["name"], b.get("cat", ""), "قطعة", float(b.get("opening") or 0),

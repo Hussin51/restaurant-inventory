@@ -596,7 +596,7 @@ class Store:
         raise ValueError("المورد غير موجود")
 
     # ---------- الفواتير ----------
-    def add_invoice(self, inv):
+    def add_invoice(self, inv, force_no=None):
         typ = inv.get("type")
         if typ not in INV_TYPES:
             raise ValueError("نوع الفاتورة غير صحيح")
@@ -662,7 +662,7 @@ class Store:
                 except ValueError:
                     pass
             r += 1
-        no = f"{pre}-{mx + 1:04d}"
+        no = force_no or f"{pre}-{mx + 1:04d}"
         disc = _pos(inv.get("discount"), "الخصم") if typ == "شراء" else 0
         if disc and disc > sum(l[3] * l[4] for l in lines) + 1e-9:
             raise ValueError("الخصم أكبر من إجمالي الفاتورة")
@@ -693,6 +693,26 @@ class Store:
             self._write_move(wb, d, name, typ, q, mf, mt, note, no)
         self._save(wb)
         return no
+
+    def update_invoice(self, no, inv):
+        """تعديل فاتورة (إعارة أو شراء أو غيرها): نفس الرقم والنوع، تنحذف بنودها وحركاتها القديمة وتنكتب الجديدة. إذا فشل التحقق يرجع الملف مثل ما كان."""
+        no = _s(no)
+        typ = {v: k for k, v in INV_TYPES.items()}.get(no.split("-")[0])
+        if typ is None or no not in [v["no"] for v in self._read_invoices(self._open())]:
+            raise ValueError("الفاتورة غير موجودة")
+        inv = dict(inv)
+        inv["type"] = typ
+        with open(self.path, "rb") as f:
+            backup = f.read()
+        self.delete_invoice(no)
+        try:
+            return self.add_invoice(inv, force_no=no)
+        except Exception:
+            tmp = self.path + ".restore"
+            with open(tmp, "wb") as f:
+                f.write(backup)
+            os.replace(tmp, self.path)
+            raise
 
     # ---------- الجرد الفعلي: رصيد افتتاحي أو تسوية ----------
     def set_opening(self, counts):
